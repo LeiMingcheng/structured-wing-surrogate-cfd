@@ -1,0 +1,7 @@
+name: wing-source-data
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10.18
+  - matplotlib=3.10.7
+  - numpy=2.2.6

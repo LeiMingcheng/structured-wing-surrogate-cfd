@@ -8,7 +8,7 @@ import subprocess
 
 
 PRIVATE_MARKERS = (
-    b"/root/" + b"shared-nvme",
+    b"/".join((b"", b"root", b"shared-nvme")),
     b"/" + b"home/",
 )
 

@@ -10,6 +10,21 @@ hierarchical 3D FNO whose prediction spans all 13 structured blocks of one CFD
 case. Small CPU fixtures are used only for portable contract tests; the
 included two-GPU smoke test exercises the real DDP training path.
 
+## Paper data and verification
+
+The wing code shares the solver interfaces of the [two-dimensional implementation](https://github.com/LeiMingcheng/surrogate-newton-cfd). The data deposit includes the three-dimensional example, sampled surface pressure and figure tables. The Zenodo record and model repository should be cited using the persistent identifiers listed in the paper.
+
+The archived-pressure check runs on a CPU with Python 3.10 and Matplotlib. Create the lightweight environment from this checkout and verify the archived wing section.
+
+```bash
+conda env create -f environment.yml
+conda run -n wing-source-data python scripts/check_paper_demo.py --data ../figure-reproduction-data.zip --output wing-section.png
+```
+
+The command writes three pressure curves at the half-span station. It reads the same sampled wall rows supplied for the paper.
+
+The native run uses Linux x86-64 and the pinned ADflow, pyHyp, MPI and PyTorch environment documented in the [airfoil repository](https://github.com/LeiMingcheng/surrogate-newton-cfd). The source-data check can be run independently. The training and inference workflow also requires access to the wing geometry foundation in the dependency lock. The single-checkpoint evaluation entry point described below serves the baseline model. The paper's distributed FSB–HM-FNO checkpoint requires its corresponding multiblock loader.
+
 ## Scope
 
 Included:
