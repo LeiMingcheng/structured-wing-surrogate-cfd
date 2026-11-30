@@ -8,7 +8,7 @@ foundations:
   surrogate-newton-cfd:
     repository: https://github.com/LeiMingcheng/surrogate-newton-cfd.git
     ref: v1.0.0
-    revision: 486c4b981189a21c48fa560cd2190f271e82cdd4
+    revision: 78c0f7a8c197c13fe9f89d9383f9a4af09d4698d
     packages:
       - surrogate
       - NK_resume
