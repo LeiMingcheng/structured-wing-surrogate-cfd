@@ -58,15 +58,19 @@ class FourierSpectralConv3d(nn.Module):
         if nj > 1:
             j_slices.append(slice(-mj, None))
 
-        corner = 0
-        for i_slice in i_slices:
-            for j_slice in j_slices:
+        for i_sign, i_slice in enumerate(i_slices):
+            for j_sign, j_slice in enumerate(j_slices):
+                # Negative weights store -1, -2, ... independently of grid size.
+                weights = self.weights[2 * i_sign + j_sign, :, :, :mi, :mj, :mk]
+                if i_sign:
+                    weights = weights.flip(-3)
+                if j_sign:
+                    weights = weights.flip(-2)
                 out_ft[:, :, i_slice, j_slice, :mk] = torch.einsum(
                     "bcijk,coijk->boijk",
                     x_ft[:, :, i_slice, j_slice, :mk],
-                    self.weights[corner, :, :, :mi, :mj, :mk],
+                    weights,
                 )
-                corner += 1
         return torch.fft.irfftn(out_ft, s=(ni, nj, nk), dim=(-3, -2, -1))
 
 

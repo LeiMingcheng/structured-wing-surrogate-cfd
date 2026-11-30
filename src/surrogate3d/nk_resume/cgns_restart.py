@@ -11,7 +11,10 @@ import h5py
 import numpy as np
 import torch
 
-from parametric_swept_wing_cfd.export.cgns_state import CGNS_DATA, VOLUME_STATE_FIELDS
+CGNS_DATA = " data"
+VOLUME_STATE_FIELDS = (
+    "Density", "VelocityX", "VelocityY", "VelocityZ", "Pressure", "TurbulentSANuTilde",
+)
 
 
 DEFAULT_RESTART_FIELD_FLOORS: dict[str, float] = {

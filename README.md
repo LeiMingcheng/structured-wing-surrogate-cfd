@@ -23,103 +23,25 @@ conda run -n wing-source-data python scripts/check_paper_demo.py --data ../figur
 
 The command writes three pressure curves at the half-span station. It reads the same sampled wall rows supplied for the paper.
 
-The native run uses Linux x86-64 and the pinned ADflow, pyHyp, MPI and PyTorch environment documented in the [airfoil repository](https://github.com/LeiMingcheng/surrogate-newton-cfd). The source-data check can be run independently. The training and inference workflow also requires access to the wing geometry foundation in the dependency lock. The single-checkpoint evaluation entry point described below serves the baseline model. The paper's distributed FSB–HM-FNO checkpoint requires its corresponding multiblock loader.
-
-## Scope
-
-Included:
-
-- HDF5 shard and whole-case multi-block dataset loading;
-- six-channel primitive-state normalization, including log-scaled SA state;
-- a hierarchical global FNO with block-local spectral processing and global
-  structured-token mixing;
-- single- and multi-GPU supervised training;
-- volume-weighted field loss and wall Cp/Cf objectives;
-- whole-field, force, surface, restart, and Newton-recovery evaluation;
-- differentiable ADFLOW-aligned interior 3D flow and SA residual operators;
-- CGNS restart and whole-case payload generation.
-
-Not included:
-
-- geometry generation, volume meshing, CFD orchestration, or CGNS field
-  export, which belong to `parametric-swept-wing-cfd`;
-- the shared two-dimensional surrogate and Newton runtime, which belongs to
-  `surrogate-newton-cfd`;
-- datasets, CGNS files, checkpoints, run directories, or validation results;
-- geometry-OOD campaigns or the planned standalone benchmark suite.
-
-The residual implementation covers interior cells. Boundary conditions,
-cross-block halo/interface residuals, and residual-loss training are outside
-the current scope.
-
-## Required sibling repositories
-
-Keep the three repositories as siblings. This repository imports the two
-foundations instead of copying them:
-
-```text
-wing-cfd-workspace/
-├── parametric-swept-wing-cfd/     geometry, mesh, CFD, structured export
-├── surrogate-newton-cfd/          shared surrogate and ADflow/NK runtime
-└── structured-wing-surrogate-cfd/ this 3D model, training, and evaluation
-```
-
-The tested revisions are recorded in [`foundation-lock.yaml`](foundation-lock.yaml):
-
-- `parametric-swept-wing-cfd` at `cff53b2fabf89e9ad060337bc9f1ec8ff8d1fc68`;
-- `surrogate-newton-cfd` at tag `v0.1.0-rc1`, commit
-  `6ff4352407e22cb4461e5d77ad284ba5706c4f58`.
-
-For repositories that require authentication, configure GitHub SSH access and
-clone all three into the same workspace:
-
-```bash
-mkdir -p /path/to/wing-cfd-workspace
-cd /path/to/wing-cfd-workspace
-
-git clone git@github.com:LeiMingcheng/parametric-swept-wing-cfd.git
-git clone git@github.com:LeiMingcheng/surrogate-newton-cfd.git
-git clone git@github.com:LeiMingcheng/structured-wing-surrogate-cfd.git
-
-git -C parametric-swept-wing-cfd checkout cff53b2fabf89e9ad060337bc9f1ec8ff8d1fc68
-git -C surrogate-newton-cfd checkout v0.1.0-rc1
-```
-
 ## Environment and installation
 
-Python 3.10 and an NVIDIA CUDA build of PyTorch are the maintained baseline.
-The recommended reproducibility route is the locked environment supplied by
-`surrogate-newton-cfd`. Create it from that repository so its editable package
-entry resolves correctly:
+Use Python 3.10 or later and a CUDA build of PyTorch for the paper's wing model.
+Install the companion solver package and this repository in the same environment.
 
 ```bash
-cd /path/to/wing-cfd-workspace/surrogate-newton-cfd
-conda env create -f environment.yml
-conda activate surrogate-newton-cfd
+python -m pip install ../surrogate-newton-cfd
+python -m pip install '.[solver]'
 ```
 
-Install the parametric repository's project-specific CST implementation and
-then the two 3D repositories:
-
-```bash
-cd /path/to/wing-cfd-workspace/parametric-swept-wing-cfd
-$CONDA_PREFIX/bin/python -m pip install -e vendor/cst-modeling3d
-$CONDA_PREFIX/bin/python -m pip install -e '.[dev]'
-
-cd /path/to/wing-cfd-workspace/structured-wing-surrogate-cfd
-$CONDA_PREFIX/bin/python -m pip install -e '.[analysis,dev]'
-```
-
-This is sufficient for dataset loading, model training, field inference,
-figures, HDF5 payloads, and the Torch residual tests. It does not require an
-ADflow source build.
+The supplied CGNS grids work with the default installation. Install the
+optional geometry dependency only to generate new parameterized wings.
 
 ### ADflow, CGNS restart, force evaluation, and NK recovery
 
 Solver-backed operations reuse the complete locked environment and solver
 stack maintained by `surrogate-newton-cfd`; this repository does not maintain
 a second ADflow installation procedure. From the locked Surrogate–Newton
-revision, follow its [`docs/solver_stack.md`](https://github.com/LeiMingcheng/surrogate-newton-cfd/blob/v0.1.0-rc1/docs/solver_stack.md)
+revision, follow its [`docs/solver_stack.md`](https://github.com/LeiMingcheng/surrogate-newton-cfd/blob/v1.0.0/docs/solver_stack.md)
 guide and run its fetch, build, and verification stages:
 
 ```bash
@@ -134,6 +56,26 @@ solver-stack verification succeeds. The active Python, `mpi4py`, PETSc,
 compiled solver extensions, and MPI launcher must use the same MPI
 implementation.
 
+### Fresh DLR-F6 prediction and correction
+
+Extract the paper's DLR-F6 archive, download the complete wing_3d checkpoint
+directory and set SURROGATE_NEWTON_ADFLOW_ROOT to the installed ADflow checkout.
+From this repository, run:
+
+```bash
+structured-wing-demo --case ../section-dlrf6-0079 \
+  --model-inputs examples/dlrf6-model-inputs.json \
+  --checkpoint ../checkpoints/wing_3d \
+  --output wing-result
+```
+
+The example JSON supplies the wing descriptors, the model reference frame and
+the block catalog. The command reads the cell coordinates from native-grid.cgns,
+computes all six components of the fresh field and starts the 16-rank ANK–NK
+solve from that field. It writes prediction.npz, corrected.npz, the convergence
+history and a separate verification of the 10^-6 normalized residual target.
+Pass --predict-only to run just the five deterministic FSB evaluations.
+
 ## Verify the checkout
 
 Run the portable test suite from this repository:
@@ -144,7 +86,7 @@ $CONDA_PREFIX/bin/python -m pytest -q -p no:cacheprovider
 $CONDA_PREFIX/bin/python scripts/audit_release.py
 ```
 
-The release snapshot was accepted with 39 passing tests. These tests use tiny
+The test suite uses small
 synthetic blocks and may run on CPU; they verify imports, tensor contracts,
 forward/backward, one optimizer step, payloads, force metrics, and analytical
 residual cases.
@@ -333,12 +275,11 @@ tests/        portable unit and contract tests
 - [`docs/dataset-contract.md`](docs/dataset-contract.md): HDF5/index/schema contract;
 - [`docs/residual.md`](docs/residual.md): differentiable 3D residual scope;
 - [`docs/testing.md`](docs/testing.md): CPU, GPU, and solver test boundaries;
-- [`SOURCE_PROVENANCE.md`](SOURCE_PROVENANCE.md): migration provenance;
+- [`SOURCE_PROVENANCE.md`](SOURCE_PROVENANCE.md): source and license information;
 - [`foundation-lock.yaml`](foundation-lock.yaml): exact sibling revisions.
 
 ## Repository and release status
 
 The repository code is released under the [BSD 3-Clause License](LICENSE).
 See [`NOTICE.md`](NOTICE.md) for the licenses of external dependencies.
-Workflows that use `parametric-swept-wing-cfd` require access to its private
-repository at the revision documented in [`foundation-lock.yaml`](foundation-lock.yaml).
+Geometry generation uses the optional package listed in [foundation-lock.yaml](foundation-lock.yaml).

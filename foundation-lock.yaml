@@ -4,11 +4,11 @@ foundations:
     repository: https://github.com/LeiMingcheng/parametric-swept-wing-cfd.git
     revision: cff53b2fabf89e9ad060337bc9f1ec8ff8d1fc68
     package: parametric_swept_wing_cfd
-    availability: authenticated_private_remote
+    optional: true
   surrogate-newton-cfd:
     repository: https://github.com/LeiMingcheng/surrogate-newton-cfd.git
-    tag: v0.1.0-rc1
-    revision: 6ff4352407e22cb4461e5d77ad284ba5706c4f58
+    ref: v1.0.0
+    revision: 486c4b981189a21c48fa560cd2190f271e82cdd4
     packages:
       - surrogate
       - NK_resume

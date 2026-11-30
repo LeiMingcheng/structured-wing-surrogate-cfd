@@ -13,7 +13,6 @@ dependencies = [
     "matplotlib",
     "numpy",
     "pandas",
-    "parametric-swept-wing-cfd>=0.1.0",
     "PyYAML",
     "scipy",
     "surrogate-newton-cfd>=0.1.0",
@@ -21,6 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+geometry = ["parametric-swept-wing-cfd>=0.1.0"]
 analysis = ["scikit-learn", "pyvista"]
 solver = ["mpi4py"]
 dev = ["pytest", "ruff"]
@@ -29,6 +29,7 @@ dev = ["pytest", "ruff"]
 structured-wing-train = "surrogate3d.cli.train:main"
 structured-wing-evaluate = "surrogate3d.cli.evaluate:main"
 structured-wing-nk-recover = "surrogate3d.cli.nk_recover:main"
+structured-wing-demo = "surrogate3d.cli.paper_wing:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
