@@ -12,7 +12,7 @@ included two-GPU smoke test exercises the real DDP training path.
 
 ## Paper data and verification
 
-The wing code shares the solver interfaces of the [two-dimensional implementation](https://github.com/LeiMingcheng/surrogate-newton-cfd). The data deposit includes the three-dimensional example, sampled surface pressure and figure tables. The Zenodo record and model repository should be cited using the persistent identifiers listed in the paper.
+The wing code shares the solver interfaces of the [two-dimensional implementation](https://github.com/LeiMingcheng/surrogate-newton-cfd). The data deposit includes the three-dimensional example, sampled surface pressure and figure tables. Cite the [Figshare dataset](https://doi.org/10.6084/m9.figshare.35160028) and the [Hugging Face model repository](https://huggingface.co/xzztj/surrogate-newton-cfd-checkpoints) when using the paper’s data and checkpoints.
 
 The archived-pressure check runs on a CPU with Python 3.10 and Matplotlib. Create the lightweight environment from this checkout and verify the archived wing section.
 
@@ -137,8 +137,8 @@ One logical training item is a complete `(sample_id, cond_idx)` case regrouped
 across the fixed block catalog. See [`docs/dataset-contract.md`](docs/dataset-contract.md)
 for the state, coordinate, volume, flow, force, and geometry schemas.
 
-The production configuration uses normalized primitive fields and PIR-DM
-log-scaled SA state. Compute `turbulent_scale_stats.json` next to `index.csv`
+The production configuration uses normalized primitive fields and a
+log-scaled Spalart–Allmaras working variable. Compute `turbulent_scale_stats.json` next to `index.csv`
 before training:
 
 ```bash
